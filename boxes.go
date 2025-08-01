@@ -4,9 +4,12 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
+
+var ansiEscape = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 func main() {
 	input := readInput()
@@ -38,7 +41,7 @@ func createBox(lines []string) string {
 func getMaxLineWidth(lines []string) int {
 	maxWidth := 0
 	for _, line := range lines {
-		length := utf8.RuneCountInString(line)
+		length := utf8.RuneCountInString(stripANSI(line))
 		if length > maxWidth {
 			maxWidth = length
 		}
@@ -47,7 +50,8 @@ func getMaxLineWidth(lines []string) int {
 }
 
 func generateBoxLine(line string, width int) string {
-	padding := width - utf8.RuneCountInString(line)
+	visibleLength := utf8.RuneCountInString(stripANSI(line))
+	padding := width - visibleLength
 	return fmt.Sprintf("/* %s%s */\n", line, getPadding(padding))
 }
 
@@ -60,4 +64,8 @@ func getPadding(length int) string {
 
 func generateHorizontalLine(width int) string {
 	return "/" + strings.Repeat("*", width-4) + "/"
+}
+
+func stripANSI(s string) string {
+	return ansiEscape.ReplaceAllString(s, "")
 }
